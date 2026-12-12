@@ -40,7 +40,11 @@ def _derive_client_auth_key_from_challenge(master_password: str, challenge: dict
 
 
 def _register_student(
-    client, email: str, auth_key_b64: str | None = None, csrf: str | None = None
+    client,
+    email: str,
+    auth_key_b64: str | None = None,
+    csrf: str | None = None,
+    base_url: str | None = None,
 ):
     csrf = csrf or get_csrf_token(client)
     auth_key = auth_key_b64 or b64_random(32)
@@ -65,6 +69,7 @@ def _register_student(
         "/api/auth/register",
         json=payload,
         headers={"X-CSRFToken": csrf},
+        base_url=base_url,
     )
     return resp, auth_key
 
@@ -90,8 +95,20 @@ def test_security_headers_and_strict_csp(client):
     assert resp.headers.get("Referrer-Policy") == "no-referrer"
 
 
-def test_registration_page_token_is_uncached_and_accepted(client, app):
-    page = client.get("/register")
+def test_registration_page_token_is_uncached_and_accepted(app):
+    app.config["SESSION_COOKIE_SECURE"] = True
+    client = app.test_client()
+    base_url = "https://localhost"
+
+    assert client.get("/", base_url=base_url).status_code == 302
+    login_page = client.get("/login", base_url=base_url)
+    assert login_page.status_code == 200
+    cookie_header = login_page.headers.get("Set-Cookie", "")
+    assert "Secure" in cookie_header
+    assert "HttpOnly" in cookie_header
+    assert "SameSite=Lax" in cookie_header
+
+    page = client.get("/register", base_url=base_url)
     assert "no-store" in page.headers.get("Cache-Control", "")
 
     match = re.search(
@@ -99,7 +116,10 @@ def test_registration_page_token_is_uncached_and_accepted(client, app):
     )
     assert match
     response, _ = _register_student(
-        client, "register-page-token@uni.edu", csrf=match.group(1)
+        client,
+        "register-page-token@uni.edu",
+        csrf=match.group(1),
+        base_url=base_url,
     )
     assert response.status_code == 201
     assert isinstance(app.wsgi_app, ProxyFix)
