@@ -13,22 +13,38 @@ def _parse_bool(value: str | None, default: bool = False) -> bool:
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
+_flask_env = os.environ.get("FLASK_ENV", "development").strip() or "development"
+_is_vercel = os.environ.get("VERCEL", "").strip().lower() in {"1", "true"}
+_is_production = _flask_env.lower() == "production" or _is_vercel
+_secret_key = os.environ.get("SECRET_KEY", "").strip()
+_csrf_secret_key = os.environ.get("WTF_CSRF_SECRET_KEY", "").strip()
+
+if not _secret_key and _is_production:
+    raise RuntimeError("SECRET_KEY must be configured for production deployments.")
+
+_secret_key = _secret_key or os.urandom(32)
+
+
 class Config:
     """Base Flask configuration loaded from environment variables."""
 
-    SECRET_KEY = os.environ.get("SECRET_KEY") or os.urandom(32)
-    FLASK_ENV = os.environ.get("FLASK_ENV", "development")
+    SECRET_KEY = _secret_key
+    FLASK_ENV = _flask_env
 
     # Session & Cookie Security
     PERMANENT_SESSION_LIFETIME = timedelta(minutes=30)
     SESSION_REFRESH_EACH_REQUEST = True
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
-    SESSION_COOKIE_SECURE = _parse_bool(os.environ.get("SESSION_COOKIE_SECURE"), False)
+    SESSION_COOKIE_SECURE = _parse_bool(
+        os.environ.get("SESSION_COOKIE_SECURE"), _is_production
+    )
     SESSION_COOKIE_NAME = "passshield_session"
 
     # CSRF Protection
     WTF_CSRF_ENABLED = _parse_bool(os.environ.get("WTF_CSRF_ENABLED"), True)
+    WTF_CSRF_SECRET_KEY = _csrf_secret_key or _secret_key
+    WTF_CSRF_SSL_STRICT = False
     WTF_CSRF_TIME_LIMIT = 3600
     WTF_CSRF_HEADERS = ["X-CSRFToken", "X-CSRF-Token"]
 

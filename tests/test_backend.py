@@ -2,12 +2,14 @@
 
 import base64
 import json
+import re
 from datetime import datetime, timedelta, timezone
 from argon2.low_level import Type, hash_secret_raw
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from db import db_cursor
 from tests.conftest import b64_random, get_csrf_token
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 
 def _derive_client_auth_key_from_challenge(master_password: str, challenge: dict) -> str:
@@ -37,8 +39,10 @@ def _derive_client_auth_key_from_challenge(master_password: str, challenge: dict
     return base64.b64encode(auth_bytes).decode("ascii")
 
 
-def _register_student(client, email: str, auth_key_b64: str | None = None):
-    csrf = get_csrf_token(client)
+def _register_student(
+    client, email: str, auth_key_b64: str | None = None, csrf: str | None = None
+):
+    csrf = csrf or get_csrf_token(client)
     auth_key = auth_key_b64 or b64_random(32)
     payload = {
         "email": email,
@@ -84,6 +88,24 @@ def test_security_headers_and_strict_csp(client):
     assert resp.headers.get("X-Content-Type-Options") == "nosniff"
     assert resp.headers.get("X-Frame-Options") == "DENY"
     assert resp.headers.get("Referrer-Policy") == "no-referrer"
+
+
+def test_registration_page_token_is_uncached_and_accepted(client, app):
+    page = client.get("/register")
+    assert "no-store" in page.headers.get("Cache-Control", "")
+
+    match = re.search(
+        r'<meta name="csrf-token" content="([^"]+)"', page.get_data(as_text=True)
+    )
+    assert match
+    response, _ = _register_student(
+        client, "register-page-token@uni.edu", csrf=match.group(1)
+    )
+    assert response.status_code == 201
+    assert isinstance(app.wsgi_app, ProxyFix)
+    assert app.config["SESSION_COOKIE_HTTPONLY"] is True
+    assert app.config["SESSION_COOKIE_SAMESITE"] == "Lax"
+    assert app.config["WTF_CSRF_SSL_STRICT"] is False
 
 
 def test_csrf_protection_rejects_missing_token(client):

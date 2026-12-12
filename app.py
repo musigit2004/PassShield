@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from flask import Flask, jsonify, redirect, request, session, url_for
 from flask_wtf.csrf import CSRFError, CSRFProtect
+from werkzeug.middleware.proxy_fix import ProxyFix
 from config import Config
 from routes import utc_now_naive
 from routes.admin import admin_bp
@@ -17,6 +18,9 @@ csrf = CSRFProtect()
 def create_app(test_config: dict | None = None) -> Flask:
     """Create and configure the PassShield Flask application."""
     app = Flask(__name__)
+    app.wsgi_app = ProxyFix(
+        app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1
+    )
     app.config.from_object(Config)
     if test_config:
         app.config.update(test_config)
@@ -81,10 +85,7 @@ def create_app(test_config: dict | None = None) -> Flask:
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"
-        if (
-            request.path.startswith("/api/")
-            or request.path in {"/vault", "/admin", "/lock"}
-        ):
+        if not request.path.startswith("/static/"):
             response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
             response.headers["Pragma"] = "no-cache"
         return response

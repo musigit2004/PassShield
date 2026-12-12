@@ -105,6 +105,10 @@ Open **http://127.0.0.1:5000** in Chrome, Firefox, or Edge.
 
 > Change `DEFAULT_ADMIN_PASSWORD` and `SECRET_KEY` in `.env` before deploying outside local testing.
 
+For Vercel, set `SECRET_KEY` to a persistent, high-entropy environment variable (and
+`WTF_CSRF_SECRET_KEY` if using a separate CSRF signing key). Do not rotate either
+key between requests; the app rejects production startup when `SECRET_KEY` is missing.
+
 ---
 
 ## Optional Local HTTPS Testing
