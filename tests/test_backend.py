@@ -4,9 +4,11 @@ import base64
 import json
 import re
 from datetime import datetime, timedelta, timezone
+import pytest
 from argon2.low_level import Type, hash_secret_raw
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+from config import _get_env, _parse_bool, _parse_int
 from db import db_cursor
 from tests.conftest import b64_random, get_csrf_token
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -93,6 +95,19 @@ def test_security_headers_and_strict_csp(client):
     assert resp.headers.get("X-Content-Type-Options") == "nosniff"
     assert resp.headers.get("X-Frame-Options") == "DENY"
     assert resp.headers.get("Referrer-Policy") == "no-referrer"
+
+
+def test_environment_values_are_trimmed_and_malformed_values_rejected(monkeypatch):
+    monkeypatch.setenv("PASSSHIELD_TEST_VALUE", "  value \r\n")
+    assert _get_env("PASSSHIELD_TEST_VALUE") == "value"
+    assert _parse_bool(" true \n") is True
+    assert _parse_bool(" false \r") is False
+    assert _parse_int(" 3306 \n", "MYSQL_PORT", 3306) == 3306
+
+    with pytest.raises(ValueError, match="boolean environment value"):
+        _parse_bool("sometimes")
+    with pytest.raises(ValueError, match="MYSQL_PORT"):
+        _parse_int("not-a-port", "MYSQL_PORT", 3306)
 
 
 def test_registration_page_token_is_uncached_and_accepted(app):
