@@ -41,6 +41,7 @@ class Config:
     MYSQL_USER = os.environ.get("MYSQL_USER", "passshield_user")
     MYSQL_PASSWORD = os.environ.get("MYSQL_PASSWORD", "")
     MYSQL_DATABASE = os.environ.get("MYSQL_DATABASE", "passshield")
+    MYSQL_SSL = _parse_bool(os.environ.get("MYSQL_SSL"), False)
 
     # Security Policy Constants
     MAX_FAILED_LOGIN_ATTEMPTS = 5

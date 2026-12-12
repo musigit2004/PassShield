@@ -378,3 +378,54 @@ def test_session_expires_after_30_minutes_inactivity(client):
     resp = client.get("/api/vault/items")
     assert resp.status_code == 401
     assert "expired" in resp.get_json()["error"].lower()
+
+
+def test_vercel_wsgi_entrypoint_and_static_wasm_serving():
+    import app as app_module
+
+    assert hasattr(app_module, "app")
+    wsgi_client = app_module.app.test_client()
+
+    wasm_resp = wsgi_client.get("/static/vendor/argon2.wasm")
+    assert wasm_resp.status_code == 200
+    assert "script-src 'self' 'wasm-unsafe-eval'" in wasm_resp.headers.get(
+        "Content-Security-Policy", ""
+    )
+
+    js_resp = wsgi_client.get("/static/vendor/argon2-bundled.min.js")
+    assert js_resp.status_code == 200
+
+
+def test_mysql_ssl_toggle_uses_certifi(monkeypatch):
+    import certifi
+    import pymysql
+    import db as db_module
+
+    captured_calls = []
+
+    def fake_connect(**kwargs):
+        captured_calls.append(kwargs)
+        return object()
+
+    monkeypatch.setattr(pymysql, "connect", fake_connect)
+
+    base_cfg = {
+        "MYSQL_HOST": "127.0.0.1",
+        "MYSQL_PORT": 3306,
+        "MYSQL_USER": "user",
+        "MYSQL_PASSWORD": "pw",
+        "MYSQL_DATABASE": "passshield",
+        "MYSQL_SSL": False,
+    }
+    db_module.get_mysql_connection(base_cfg)
+    assert "ssl" not in captured_calls[-1]
+
+    ssl_cfg = {
+        **base_cfg,
+        "MYSQL_HOST": "gateway01.us-east-1.prod.aws.tidbcloud.com",
+        "MYSQL_PORT": 4000,
+        "MYSQL_SSL": True,
+    }
+    db_module.get_mysql_connection(ssl_cfg)
+    assert captured_calls[-1]["ssl"] == {"ca": certifi.where()}
+

@@ -2,6 +2,7 @@
 
 from contextlib import contextmanager
 from typing import Any, Generator
+import certifi
 from flask import current_app
 import pymysql
 import pymysql.cursors
@@ -14,16 +15,20 @@ def get_mysql_connection(app_config: dict[str, Any] | None = None):
     if custom_factory is not None:
         return custom_factory()
 
-    return pymysql.connect(
-        host=cfg["MYSQL_HOST"],
-        port=int(cfg["MYSQL_PORT"]),
-        user=cfg["MYSQL_USER"],
-        password=cfg["MYSQL_PASSWORD"],
-        database=cfg["MYSQL_DATABASE"],
-        charset="utf8mb4",
-        cursorclass=pymysql.cursors.DictCursor,
-        autocommit=False,
-    )
+    connect_kwargs: dict[str, Any] = {
+        "host": cfg["MYSQL_HOST"],
+        "port": int(cfg["MYSQL_PORT"]),
+        "user": cfg["MYSQL_USER"],
+        "password": cfg["MYSQL_PASSWORD"],
+        "database": cfg["MYSQL_DATABASE"],
+        "charset": "utf8mb4",
+        "cursorclass": pymysql.cursors.DictCursor,
+        "autocommit": False,
+    }
+    if cfg.get("MYSQL_SSL"):
+        connect_kwargs["ssl"] = {"ca": certifi.where()}
+
+    return pymysql.connect(**connect_kwargs)
 
 
 @contextmanager

@@ -104,12 +104,14 @@ def create_app(test_config: dict | None = None) -> Flask:
     return app
 
 
+app = create_app()
+
+
 if __name__ == "__main__":
-    application = create_app()
     ssl_ctx = None
-    if application.config["ENABLE_HTTPS"]:
-        cert = Path(application.config["SSL_CERT_PATH"])
-        key = Path(application.config["SSL_KEY_PATH"])
+    if app.config["ENABLE_HTTPS"]:
+        cert = Path(app.config["SSL_CERT_PATH"])
+        key = Path(app.config["SSL_KEY_PATH"])
         if not cert.exists() or not key.exists():
             raise FileNotFoundError(
                 f"ENABLE_HTTPS=true requires certificate and key at {cert} and {key}. "
@@ -117,9 +119,9 @@ if __name__ == "__main__":
             )
         ssl_ctx = (str(cert), str(key))
 
-    application.run(
-        host=application.config["HOST"],
-        port=application.config["PORT"],
-        debug=application.config["FLASK_ENV"] == "development",
+    app.run(
+        host=app.config["HOST"],
+        port=app.config["PORT"],
+        debug=app.config["FLASK_ENV"] == "development",
         ssl_context=ssl_ctx,
     )

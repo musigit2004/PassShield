@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 from argon2 import PasswordHasher
 from argon2.low_level import Type, hash_secret_raw
+import certifi
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
@@ -114,15 +115,19 @@ def init_database() -> None:
     schema_path = Path(__file__).resolve().parent / "database" / "schema.sql"
     schema_sql = schema_path.read_text(encoding="utf-8")
 
-    conn = pymysql.connect(
-        host=Config.MYSQL_HOST,
-        port=Config.MYSQL_PORT,
-        user=Config.MYSQL_USER,
-        password=Config.MYSQL_PASSWORD,
-        charset="utf8mb4",
-        cursorclass=pymysql.cursors.DictCursor,
-        autocommit=False,
-    )
+    connect_kwargs = {
+        "host": Config.MYSQL_HOST,
+        "port": Config.MYSQL_PORT,
+        "user": Config.MYSQL_USER,
+        "password": Config.MYSQL_PASSWORD,
+        "charset": "utf8mb4",
+        "cursorclass": pymysql.cursors.DictCursor,
+        "autocommit": False,
+    }
+    if Config.MYSQL_SSL:
+        connect_kwargs["ssl"] = {"ca": certifi.where()}
+
+    conn = pymysql.connect(**connect_kwargs)
 
     try:
         with conn.cursor() as cur:
