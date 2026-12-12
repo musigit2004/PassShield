@@ -1,0 +1,295 @@
+{% extends "base.html" %}
+{% block title %}Student Vault — PassShield{% endblock %}
+
+{% block nav_actions %}
+  <span class="text-light small d-none d-md-inline me-2" id="navUserEmail">{{ user_email }}</span>
+  <div class="d-flex align-items-center gap-2">
+    <label for="autoLockSelect" class="text-light small mb-0 d-none d-sm-inline">Auto-lock:</label>
+    <select id="autoLockSelect" class="form-select form-select-sm ps-autolock-select" aria-label="Auto-lock timeout">
+      <option value="1">1 min</option>
+      <option value="2">2 min</option>
+      <option value="5" selected>5 min</option>
+      <option value="10">10 min</option>
+      <option value="15">15 min</option>
+      <option value="30">30 min</option>
+    </select>
+    <button type="button" class="btn btn-warning btn-sm fw-medium d-none" id="lockVaultBtn">Lock Vault</button>
+    <button type="button" class="btn btn-outline-light btn-sm" id="logoutBtn">Logout</button>
+  </div>
+{% endblock %}
+
+{% block content %}
+<!-- 30-Second Auto-Lock Countdown Warning Banner -->
+<div id="autoLockWarningBanner" class="alert alert-warning d-none align-items-center justify-content-between shadow-sm" role="alert">
+  <div>
+    <strong>Inactivity Auto-Lock:</strong> Your vault will lock and wipe keys from memory in
+    <span id="autoLockCountdown" class="fw-bold">30</span> seconds.
+  </div>
+  <button type="button" class="btn btn-sm btn-dark" id="stayUnlockedBtn">Stay Unlocked</button>
+</div>
+
+<!-- Vault Locked / Unlock View (shown when Vault Key is not in JS runtime memory) -->
+<section id="vaultUnlockSection" class="d-flex justify-content-center align-items-center py-4">
+  <div class="card ps-auth-card p-4">
+    <div class="mb-3">
+      <span class="badge bg-primary-subtle text-primary mb-2">Zero-Knowledge Vault</span>
+      <h1 class="h4 fw-bold mb-1">Unlock Your Vault</h1>
+      <p class="text-muted small mb-0">
+        Your Vault Key is stored strictly in active browser memory and never persisted to disk or storage. Enter your Master Password to decrypt your credentials.
+      </p>
+    </div>
+
+    <div id="unlockAlert" class="alert d-none" role="alert"></div>
+
+    <form id="vaultUnlockForm" novalidate autocomplete="off">
+      <div class="mb-3">
+        <label for="unlockEmail" class="form-label fw-medium">Account Email</label>
+        <input type="email" class="form-control" id="unlockEmail" value="{{ user_email }}" readonly>
+      </div>
+
+      <div class="mb-3">
+        <label for="unlockMasterPassword" class="form-label fw-medium">Master Password</label>
+        <div class="input-group">
+          <input type="password" class="form-control" id="unlockMasterPassword" required autocomplete="off" placeholder="Enter Master Password to unlock">
+          <button class="btn btn-outline-secondary" type="button" id="toggleUnlockPassword">Show</button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary w-100 py-2 fw-medium" id="unlockSubmitBtn">
+        <span>Unlock &amp; Decrypt Vault</span>
+        <span id="unlockSpinner" class="spinner-border spinner-border-sm ms-2 d-none" role="status" aria-hidden="true"></span>
+      </button>
+    </form>
+  </div>
+</section>
+
+<!-- Unlocked Student Vault Dashboard -->
+<section id="vaultDashboardSection" class="d-none">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1">My Encrypted Vault</h1>
+      <p class="text-muted small mb-0">
+        All items are encrypted client-side with unique per-item HKDF keys and AES-256-GCM IVs.
+      </p>
+    </div>
+    <button type="button" class="btn btn-primary fw-medium" id="openAddModalBtn">
+      + Add Credential
+    </button>
+  </div>
+
+  <div id="vaultAlert" class="alert d-none" role="alert"></div>
+
+  <!-- Search & Category Filter Bar (100% client-side) -->
+  <div class="card ps-vault-card p-3 mb-4">
+    <div class="row g-3 align-items-center">
+      <div class="col-12 col-lg-5">
+        <label for="vaultSearchInput" class="visually-hidden">Search credentials</label>
+        <input type="search" class="form-control" id="vaultSearchInput" autocomplete="off" placeholder="Search by title, username, or URL (passwords excluded)...">
+      </div>
+      <div class="col-12 col-lg-7 d-flex flex-wrap gap-2 justify-content-lg-end" id="categoryFilterGroup" role="group" aria-label="Category filter">
+        <button type="button" class="btn btn-sm btn-outline-secondary ps-category-pill active" data-category="All">All</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary ps-category-pill" data-category="Academic">Academic</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary ps-category-pill" data-category="Social Media">Social Media</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary ps-category-pill" data-category="Email">Email</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary ps-category-pill" data-category="Device">Device</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty Vault State -->
+  <div id="emptyVaultState" class="ps-empty-state text-center p-5 d-none">
+    <h2 class="h5 fw-bold mb-2">Your vault is empty</h2>
+    <p class="text-muted mb-3">Store your academic portals, email accounts, social logins, and device PINs safely with Zero-Knowledge AES-256-GCM encryption.</p>
+    <button type="button" class="btn btn-primary" id="emptyAddBtn">+ Add Your First Credential</button>
+  </div>
+
+  <!-- No Search/Filter Results State -->
+  <div id="noResultsState" class="ps-empty-state text-center p-5 d-none">
+    <h2 class="h5 fw-bold mb-2">No results found</h2>
+    <p class="text-muted mb-0">Try adjusting your category filter or search query.</p>
+  </div>
+
+  <!-- Credentials Grid -->
+  <div id="vaultItemsContainer" class="row g-3"></div>
+</section>
+
+<!-- Add / Edit Credential Modal -->
+<div class="modal fade" id="credentialModal" tabindex="-1" aria-labelledby="credentialModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title h5 fw-bold" id="credentialModalTitle">Add Credential</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form id="credentialForm" novalidate autocomplete="off">
+        <div class="modal-body">
+          <div id="credModalAlert" class="alert alert-danger d-none" role="alert"></div>
+
+          <div class="row g-3">
+            <div class="col-md-7">
+              <label for="credTitle" class="form-label fw-medium">Title <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="credTitle" required maxlength="150" autocomplete="off" placeholder="e.g., University Portal">
+            </div>
+
+            <div class="col-md-5">
+              <label for="credCategory" class="form-label fw-medium">Category <span class="text-danger">*</span></label>
+              <select class="form-select" id="credCategory" required>
+                <option value="">Select category...</option>
+                <option value="Academic">Academic</option>
+                <option value="Social Media">Social Media</option>
+                <option value="Email">Email</option>
+                <option value="Device">Device</option>
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <label for="credUsername" class="form-label fw-medium">Username / Email</label>
+              <input type="text" class="form-control" id="credUsername" maxlength="200" autocomplete="off" placeholder="student@university.edu">
+            </div>
+
+            <div class="col-md-6">
+              <label for="credUrl" class="form-label fw-medium">Website URL (http/https only)</label>
+              <input type="url" class="form-control" id="credUrl" maxlength="500" autocomplete="off" placeholder="https://portal.university.edu">
+            </div>
+
+            <div class="col-12">
+              <label for="credPassword" class="form-label fw-medium">Password <span class="text-danger">*</span></label>
+              <div class="input-group">
+                <input type="password" class="form-control ps-mono" id="credPassword" required autocomplete="new-password" placeholder="Enter or generate a strong password">
+                <button class="btn btn-outline-secondary" type="button" id="toggleCredPassword">Show</button>
+                <button class="btn btn-outline-primary" type="button" id="toggleGeneratorPanelBtn">Generator</button>
+              </div>
+              <div class="ps-strength-bar mt-2">
+                <div id="credStrengthFill" class="ps-strength-fill ps-strength-0 bg-secondary"></div>
+              </div>
+              <div class="small text-muted mt-1">
+                Strength: <strong id="credStrengthLabel">Empty</strong>
+              </div>
+            </div>
+
+            <!-- Inline CSPRNG Password Generator Panel -->
+            <div class="col-12 d-none" id="passwordGeneratorPanel">
+              <div class="card bg-light border p-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="fw-semibold small">CSPRNG Password Generator</span>
+                  <span class="badge bg-secondary">Length: <span id="genLengthValue">16</span></span>
+                </div>
+                <input type="range" class="form-range mb-2" id="genLengthRange" min="8" max="64" value="16">
+                <div class="d-flex flex-wrap gap-3 mb-3 small">
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="genUpper" checked>
+                    <label class="form-check-label" for="genUpper">Uppercase (A-Z)</label>
+                  </div>
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="genLower" checked>
+                    <label class="form-check-label" for="genLower">Lowercase (a-z)</label>
+                  </div>
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="genDigits" checked>
+                    <label class="form-check-label" for="genDigits">Digits (0-9)</label>
+                  </div>
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="genSymbols" checked>
+                    <label class="form-check-label" for="genSymbols">Symbols (!@#$)</label>
+                  </div>
+                </div>
+                <div class="input-group input-group-sm">
+                  <input type="text" class="form-control ps-mono" id="genPreviewInput" readonly autocomplete="off" placeholder="Generated password preview">
+                  <button type="button" class="btn btn-outline-secondary" id="genRegenerateBtn">Regenerate</button>
+                  <button type="button" class="btn btn-success" id="genInsertBtn">Use Password</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12">
+              <label for="credNotes" class="form-label fw-medium">Notes</label>
+              <textarea class="form-control" id="credNotes" rows="3" maxlength="2000" autocomplete="off" placeholder="Security questions, recovery hints, or extra details..."></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveCredentialBtn">Encrypt &amp; Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- View Credential Details Modal -->
+<div class="modal fade" id="viewCredentialModal" tabindex="-1" aria-labelledby="viewModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title h5 fw-bold mb-1" id="viewModalTitle"></h2>
+          <span class="badge bg-primary-subtle text-primary" id="viewModalCategory"></span>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <div class="small text-muted fw-semibold">Username / Email</div>
+          <div class="d-flex align-items-center justify-content-between gap-2 mt-1">
+            <span id="viewModalUsername" class="text-break"></span>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="viewCopyUsernameBtn">Copy</button>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <div class="small text-muted fw-semibold">Password</div>
+          <div class="d-flex align-items-center justify-content-between gap-2 mt-1">
+            <span id="viewModalPassword" class="ps-mono text-break"></span>
+            <div class="btn-group btn-group-sm">
+              <button type="button" class="btn btn-outline-secondary" id="viewTogglePasswordBtn">Show</button>
+              <button type="button" class="btn btn-outline-primary" id="viewCopyPasswordBtn">Copy</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <div class="small text-muted fw-semibold">Website URL</div>
+          <div id="viewModalUrlContainer" class="mt-1 text-break"></div>
+        </div>
+
+        <div class="mb-3">
+          <div class="small text-muted fw-semibold">Notes</div>
+          <div id="viewModalNotes" class="mt-1 small bg-light p-2 rounded text-break"></div>
+        </div>
+
+        <div class="row g-2 small text-muted border-top pt-2">
+          <div class="col-6">Created: <span id="viewModalCreated"></span></div>
+          <div class="col-6">Updated: <span id="viewModalUpdated"></span></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title h5 fw-bold text-danger" id="deleteModalLabel">Delete Credential</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        Are you sure you want to permanently delete <strong id="deleteTargetTitle"></strong>? This encrypted item cannot be recovered once deleted.
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Delete Permanently</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='vendor/argon2-bundled.min.js') }}" defer></script>
+  <script type="module" src="{{ url_for('static', filename='js/vault.js') }}"></script>
+{% endblock %}

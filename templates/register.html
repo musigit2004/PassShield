@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Create Account — PassShield{% endblock %}
+
+{% block nav_actions %}
+  <a class="btn btn-outline-light btn-sm" href="/login">Sign In</a>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-center align-items-center py-4">
+  <div class="card ps-auth-card p-4">
+    <div class="mb-3">
+      <h1 class="h4 fw-bold mb-1">Create Your Encrypted Vault</h1>
+      <p class="text-muted small mb-0">
+        Your Master Password derives local encryption keys in your browser and is never transmitted.
+      </p>
+    </div>
+
+    <div id="authAlert" class="alert d-none" role="alert"></div>
+
+    <form id="registerForm" novalidate autocomplete="off">
+      <div class="mb-3">
+        <label for="regEmail" class="form-label fw-medium">Email address</label>
+        <input type="email" class="form-control" id="regEmail" required autocomplete="email" placeholder="student@university.edu">
+      </div>
+
+      <div class="mb-3">
+        <label for="regPassword" class="form-label fw-medium">Master Password (min. 12 characters)</label>
+        <div class="input-group">
+          <input type="password" class="form-control" id="regPassword" required minlength="12" autocomplete="new-password" placeholder="At least 12 characters">
+          <button class="btn btn-outline-secondary" type="button" id="toggleRegPassword">Show</button>
+        </div>
+        <div class="ps-strength-bar mt-2">
+          <div id="regStrengthFill" class="ps-strength-fill ps-strength-0 bg-secondary"></div>
+        </div>
+        <div class="d-flex justify-content-between small text-muted mt-1">
+          <span>Strength: <strong id="regStrengthLabel">Empty</strong></span>
+          <span id="regLengthHint">0 / 12+ chars</span>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label for="regConfirmPassword" class="form-label fw-medium">Confirm Master Password</label>
+        <input type="password" class="form-control" id="regConfirmPassword" required minlength="12" autocomplete="new-password" placeholder="Re-enter your Master Password">
+      </div>
+
+      <button type="submit" class="btn btn-primary w-100 py-2 fw-medium" id="registerSubmitBtn">
+        <span id="registerBtnText">Generate Vault Keys &amp; Recovery Key</span>
+        <span id="registerSpinner" class="spinner-border spinner-border-sm ms-2 d-none" role="status" aria-hidden="true"></span>
+      </button>
+    </form>
+
+    <hr class="my-4">
+    <div class="text-center small">
+      Already have an account? <a href="/login" class="text-decoration-none">Sign in</a>
+    </div>
+  </div>
+</div>
+
+<!-- One-Time Recovery Key Modal -->
+<div class="modal fade" id="recoveryKeyModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="recoveryKeyModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-warning-subtle">
+        <h2 class="modal-title h5 fw-bold" id="recoveryKeyModalLabel">Save Your One-Time Recovery Key</h2>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-danger small mb-3">
+          <strong>Important Zero-Knowledge Warning:</strong> This Recovery Key is shown <strong>only once</strong> and cannot be recovered by administrators. Losing both your Master Password and this Recovery Key will <strong>permanently lock your vault</strong>.
+        </div>
+
+        <label class="form-label small fw-semibold text-muted">Your 256-bit Recovery Key</label>
+        <div id="generatedRecoveryKey" class="ps-recovery-key-box mb-2"></div>
+
+        <button type="button" class="btn btn-outline-secondary btn-sm mb-3" id="copyRecoveryKeyBtn">
+          Copy Recovery Key
+        </button>
+
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" id="confirmRecoverySaved">
+          <label class="form-check-label small" for="confirmRecoverySaved">
+            I have saved my Recovery Key in a secure offline location and understand that losing both my Master Password and Recovery Key permanently locks my vault.
+          </label>
+        </div>
+
+        <div id="modalRegAlert" class="alert alert-danger mt-3 d-none" role="alert"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" id="cancelRegistrationBtn">Cancel</button>
+        <button type="button" class="btn btn-primary" id="completeRegistrationBtn" disabled>
+          Complete Registration
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='vendor/argon2-bundled.min.js') }}" defer></script>
+  <script type="module" src="{{ url_for('static', filename='js/auth.js') }}"></script>
+{% endblock %}

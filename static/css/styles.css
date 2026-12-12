@@ -1,0 +1,129 @@
+/* PassShield Custom Styles (CSP-safe: zero inline styles required) */
+
+:root {
+  --ps-bg: #0f172a;
+  --ps-surface: #1e293b;
+  --ps-card: #ffffff;
+  --ps-accent: #2563eb;
+  --ps-accent-soft: #eff6ff;
+  --ps-border: #e2e8f0;
+  --ps-text-muted: #64748b;
+}
+
+body {
+  background-color: #f1f5f9;
+  color: #0f172a;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.ps-navbar {
+  background-color: var(--ps-bg);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ps-brand-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.ps-auth-card {
+  max-width: 480px;
+  width: 100%;
+  border: 1px solid var(--ps-border);
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+}
+
+.ps-stat-card {
+  border: 1px solid var(--ps-border);
+  border-radius: 12px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ps-stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+}
+
+.ps-recovery-key-box {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  background-color: #0f172a;
+  color: #e2e8f0;
+  padding: 1rem;
+  border-radius: 10px;
+  word-break: break-word;
+  user-select: all;
+}
+
+.ps-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.ps-strength-bar {
+  height: 6px;
+  border-radius: 999px;
+  background-color: #e2e8f0;
+  overflow: hidden;
+}
+
+.ps-strength-fill {
+  height: 100%;
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+
+.ps-strength-0 { width: 0%; }
+.ps-strength-1 { width: 25%; }
+.ps-strength-2 { width: 50%; }
+.ps-strength-3 { width: 75%; }
+.ps-strength-4 { width: 100%; }
+
+.ps-vault-card {
+  border: 1px solid var(--ps-border);
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.ps-password-mask {
+  letter-spacing: 0.12em;
+}
+
+.ps-category-pill.active {
+  background-color: var(--ps-accent);
+  color: #ffffff;
+  border-color: var(--ps-accent);
+}
+
+.ps-empty-state {
+  border: 2px dashed #cbd5e1;
+  border-radius: 14px;
+  background-color: #ffffff;
+}
+
+.ps-hidden {
+  display: none !important;
+}
+
+.ps-footer {
+  margin-top: auto;
+  border-top: 1px solid var(--ps-border);
+  background-color: #ffffff;
+  font-size: 0.85rem;
+  color: var(--ps-text-muted);
+}
+
+.ps-autolock-select {
+  width: auto;
+  min-width: 110px;
+}

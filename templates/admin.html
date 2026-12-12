@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel — PassShield{% endblock %}
+
+{% block nav_actions %}
+  <span class="badge bg-info text-dark me-2">Admin</span>
+  <span class="text-light small d-none d-md-inline me-2">{{ user_email }}</span>
+  <button type="button" class="btn btn-outline-light btn-sm" id="adminLogoutBtn">Logout</button>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Admin Control Panel</h1>
+    <p class="text-muted small mb-0">
+      Manage user account status and inspect security audit logs. Zero-Knowledge isolation: admins have zero access to vault contents or keys.
+    </p>
+  </div>
+  <button type="button" class="btn btn-outline-primary btn-sm" id="refreshAdminBtn">Refresh Data</button>
+</div>
+
+<div id="adminAlert" class="alert d-none" role="alert"></div>
+
+<!-- System Status Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="card ps-stat-card p-3">
+      <div class="small text-muted fw-semibold">Total Users</div>
+      <div class="h3 fw-bold mb-0 mt-1" id="statTotalUsers">—</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card ps-stat-card p-3">
+      <div class="small text-muted fw-semibold">Active Users</div>
+      <div class="h3 fw-bold text-success mb-0 mt-1" id="statActiveUsers">—</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card ps-stat-card p-3">
+      <div class="small text-muted fw-semibold">Deactivated Users</div>
+      <div class="h3 fw-bold text-danger mb-0 mt-1" id="statDeactivatedUsers">—</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card ps-stat-card p-3">
+      <div class="small text-muted fw-semibold">Encrypted Vault Items</div>
+      <div class="h3 fw-bold text-primary mb-0 mt-1" id="statTotalVaultItems">—</div>
+    </div>
+  </div>
+</div>
+
+<!-- User Accounts Table -->
+<div class="card ps-vault-card mb-4">
+  <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+    <h2 class="h5 fw-bold mb-0">User Accounts</h2>
+    <span class="small text-muted">Student accounts can be deactivated or reactivated</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th scope="col">Email</th>
+          <th scope="col">Role</th>
+          <th scope="col">Status</th>
+          <th scope="col">Created</th>
+          <th scope="col">Last Login</th>
+          <th scope="col" class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody id="adminUsersTableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Audit Logs Viewer -->
+<div class="card ps-vault-card">
+  <div class="card-header bg-white py-3 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+    <h2 class="h5 fw-bold mb-0">Security Audit Logs</h2>
+    <div class="d-flex align-items-center gap-2">
+      <label for="auditEventFilter" class="small text-muted mb-0">Event:</label>
+      <select id="auditEventFilter" class="form-select form-select-sm">
+        <option value="">All Events</option>
+        <option value="LOGIN_SUCCESS">LOGIN_SUCCESS</option>
+        <option value="LOGIN_FAILED">LOGIN_FAILED</option>
+        <option value="ACCOUNT_LOCKED">ACCOUNT_LOCKED</option>
+        <option value="LOGIN_BLOCKED_DEACTIVATED">LOGIN_BLOCKED_DEACTIVATED</option>
+        <option value="USER_REGISTERED">USER_REGISTERED</option>
+        <option value="USER_DEACTIVATED">USER_DEACTIVATED</option>
+        <option value="USER_REACTIVATED">USER_REACTIVATED</option>
+        <option value="MASTER_PASSWORD_RESET">MASTER_PASSWORD_RESET</option>
+      </select>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm table-striped align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th scope="col">Timestamp</th>
+          <th scope="col">Event</th>
+          <th scope="col">Actor</th>
+          <th scope="col">Target Email</th>
+          <th scope="col">Details</th>
+          <th scope="col">IP</th>
+        </tr>
+      </thead>
+      <tbody id="adminAuditTableBody"></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  <script type="module" src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}

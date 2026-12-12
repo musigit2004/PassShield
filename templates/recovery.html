@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Recovery Key Reset — PassShield{% endblock %}
+
+{% block nav_actions %}
+  <a class="btn btn-outline-light btn-sm" href="/login">Back to Sign In</a>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-center align-items-center py-4">
+  <div class="card ps-auth-card p-4">
+    <div class="mb-3">
+      <h1 class="h4 fw-bold mb-1">Reset Master Password via Recovery Key</h1>
+      <p class="text-muted small mb-0">
+        Your browser unwraps your existing Vault Key using your Recovery Key and re-wraps it with your new Master Password—preserving all stored credentials.
+      </p>
+    </div>
+
+    <div id="authAlert" class="alert d-none" role="alert"></div>
+
+    <form id="recoveryForm" novalidate autocomplete="off">
+      <div class="mb-3">
+        <label for="recEmail" class="form-label fw-medium">Account Email</label>
+        <input type="email" class="form-control" id="recEmail" required autocomplete="username" placeholder="student@university.edu">
+      </div>
+
+      <div class="mb-3">
+        <label for="recKey" class="form-label fw-medium">256-bit Recovery Key</label>
+        <textarea class="form-control ps-mono" id="recKey" rows="2" required autocomplete="off" placeholder="XXXX-XXXX-XXXX-..."></textarea>
+      </div>
+
+      <div class="mb-3">
+        <label for="recNewPassword" class="form-label fw-medium">New Master Password (min. 12 characters)</label>
+        <div class="input-group">
+          <input type="password" class="form-control" id="recNewPassword" required minlength="12" autocomplete="new-password" placeholder="At least 12 characters">
+          <button class="btn btn-outline-secondary" type="button" id="toggleRecPassword">Show</button>
+        </div>
+        <div class="ps-strength-bar mt-2">
+          <div id="recStrengthFill" class="ps-strength-fill ps-strength-0 bg-secondary"></div>
+        </div>
+        <div class="small text-muted mt-1">
+          Strength: <strong id="recStrengthLabel">Empty</strong>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label for="recConfirmPassword" class="form-label fw-medium">Confirm New Master Password</label>
+        <input type="password" class="form-control" id="recConfirmPassword" required minlength="12" autocomplete="new-password" placeholder="Re-enter new Master Password">
+      </div>
+
+      <button type="submit" class="btn btn-primary w-100 py-2 fw-medium" id="recoverySubmitBtn">
+        <span id="recoveryBtnText">Unwrap Vault &amp; Reset Master Password</span>
+        <span id="recoverySpinner" class="spinner-border spinner-border-sm ms-2 d-none" role="status" aria-hidden="true"></span>
+      </button>
+    </form>
+
+    <hr class="my-4">
+    <div class="text-center small">
+      Remembered your password? <a href="/login" class="text-decoration-none">Sign in</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='vendor/argon2-bundled.min.js') }}" defer></script>
+  <script type="module" src="{{ url_for('static', filename='js/auth.js') }}"></script>
+{% endblock %}

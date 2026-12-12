@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Vault Locked — PassShield{% endblock %}
+
+{% block nav_actions %}
+  <a class="btn btn-outline-light btn-sm" href="/login">Switch Account</a>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-center align-items-center py-4">
+  <div class="card ps-auth-card p-4">
+    <div class="mb-3">
+      <span class="badge bg-warning text-dark mb-2">Vault Locked</span>
+      <h1 class="h4 fw-bold mb-1">Re-enter Master Password to Unlock</h1>
+      <p class="text-muted small mb-0">
+        All encryption keys and decrypted credentials have been wiped from browser memory and clipboard.
+      </p>
+    </div>
+
+    <div id="authAlert" class="alert d-none" role="alert"></div>
+
+    <form id="lockUnlockForm" novalidate autocomplete="off">
+      <div class="mb-3">
+        <label for="lockEmail" class="form-label fw-medium">Email address</label>
+        <input type="email" class="form-control" id="lockEmail" required autocomplete="username" value="{{ user_email }}">
+      </div>
+
+      <div class="mb-3">
+        <label for="lockPassword" class="form-label fw-medium">Master Password</label>
+        <div class="input-group">
+          <input type="password" class="form-control" id="lockPassword" required autocomplete="off" placeholder="Enter your Master Password">
+          <button class="btn btn-outline-secondary" type="button" id="toggleLockPassword">Show</button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary w-100 py-2 fw-medium" id="lockSubmitBtn">
+        <span id="lockBtnText">Unlock Vault</span>
+        <span id="lockSpinner" class="spinner-border spinner-border-sm ms-2 d-none" role="status" aria-hidden="true"></span>
+      </button>
+    </form>
+
+    <div class="mt-3 text-center">
+      <button type="button" class="btn btn-link btn-sm text-danger text-decoration-none" id="lockLogoutBtn">
+        End Server Session &amp; Sign Out
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='vendor/argon2-bundled.min.js') }}" defer></script>
+  <script type="module" src="{{ url_for('static', filename='js/auth.js') }}"></script>
+{% endblock %}

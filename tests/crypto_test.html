@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PassShield Browser Crypto Verification</title>
+  <link rel="stylesheet" href="../static/vendor/bootstrap.min.css">
+</head>
+<body class="bg-light">
+  <div class="container py-4">
+    <h1 class="h3 fw-bold mb-2">PassShield Browser Cryptography Verification</h1>
+    <p class="text-muted">
+      Verifies Argon2id WASM + WebCrypto AES-256-GCM round-trip, unique IV/salt per item, GCM tamper rejection, and Recovery Key vault re-wrapping in the browser.
+    </p>
+    <button type="button" id="runBrowserCryptoTestsBtn" class="btn btn-primary mb-3">Run Browser Crypto Tests</button>
+    <ul id="cryptoTestResults" class="list-group"></ul>
+  </div>
+
+  <script src="../static/vendor/argon2-bundled.min.js" defer></script>
+  <script type="module" src="./crypto_test_runner.js"></script>
+</body>
+</html>
